@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agentic Messaging — Admin Portal</title>
+<style>
+  :root {
+    --bg:#0f1216; --panel:#161b22; --panel2:#1c232c; --line:#2a333f;
+    --text:#e6edf3; --dim:#8b98a5; --accent:#4c8dff; --mine:#2ea043; --warn:#d29922;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+         background:var(--bg); color:var(--text); height:100vh; overflow:hidden; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; background:var(--panel);
+           border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0; font-weight:600; }
+  header .meta { color:var(--dim); font-size:12px; }
+  header .spacer { flex:1; }
+  .pill { font-size:11px; padding:2px 8px; border-radius:10px; background:var(--panel2); color:var(--dim);
+          border:1px solid var(--line); }
+  .pill.live { color:var(--mine); }
+  .layout { display:flex; height:calc(100vh - 45px); }
+  #list { width:340px; border-right:1px solid var(--line); overflow-y:auto; background:var(--panel); }
+  #list .filter { position:sticky; top:0; z-index:1; background:var(--panel); padding:8px;
+                  border-bottom:1px solid var(--line); display:flex; gap:6px; }
+  #list input { flex:1; padding:7px 9px; border-radius:6px; border:1px solid var(--line);
+                background:var(--bg); color:var(--text); outline:none; }
+  #newbtn { width:34px; flex:none; border:none; border-radius:6px; background:var(--accent); color:#fff;
+            font-size:18px; line-height:1; cursor:pointer; }
+  #newbtn:disabled { display:none; }
+  .compose { padding:16px; max-width:560px; }
+  .compose label { display:block; font-size:12px; color:var(--dim); margin:10px 0 4px; }
+  .compose select, .compose textarea { width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--line);
+                background:var(--bg); color:var(--text); outline:none; font:inherit; }
+  .compose textarea { height:90px; resize:vertical; }
+  .compose .row { margin-top:14px; display:flex; gap:8px; }
+  .compose button { padding:8px 18px; border-radius:8px; border:none; background:var(--accent); color:#fff;
+                    font-weight:600; cursor:pointer; }
+  .compose button.ghost { background:var(--panel2); color:var(--text); border:1px solid var(--line); }
+  .conv { padding:10px 12px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .conv:hover { background:var(--panel2); }
+  .conv.active { background:var(--panel2); border-left:3px solid var(--accent); padding-left:9px; }
+  .conv .top { display:flex; align-items:center; gap:6px; }
+  .conv .parts { font-weight:600; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .conv .time { color:var(--dim); font-size:11px; }
+  .conv .prev { color:var(--dim); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+  .tag { font-size:10px; padding:1px 5px; border-radius:4px; background:var(--panel2); border:1px solid var(--line); color:var(--dim); }
+  .tag.room { color:var(--accent); }
+  .tag.mine { color:var(--mine); border-color:var(--mine); }
+  #main { flex:1; display:flex; flex-direction:column; }
+  #thread-head { padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
+  #thread-head .parts { font-weight:600; }
+  #thread-head .sub { color:var(--dim); font-size:12px; }
+  #thread { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:72%; padding:8px 12px; border-radius:10px; background:var(--panel); border:1px solid var(--line); }
+  .msg.mine { align-self:flex-end; background:#132b1a; border-color:#1f6f36; }
+  .msg .who { font-size:11px; color:var(--dim); margin-bottom:3px; display:flex; gap:8px; }
+  .msg .who b { color:var(--accent); }
+  .msg.mine .who b { color:var(--mine); }
+  .msg .body { white-space:pre-wrap; word-break:break-word; }
+  .msg .corr { font-size:10px; color:var(--warn); margin-top:3px; }
+  #reply { border-top:1px solid var(--line); padding:10px 16px; background:var(--panel); display:flex; gap:8px; }
+  #reply textarea { flex:1; resize:none; height:38px; padding:8px 10px; border-radius:8px;
+                    border:1px solid var(--line); background:var(--bg); color:var(--text); outline:none; font:inherit; }
+  #reply button { padding:0 18px; border-radius:8px; border:none; background:var(--accent); color:#fff; cursor:pointer; font-weight:600; }
+  #reply button:disabled { opacity:.4; cursor:not-allowed; }
+  .empty { color:var(--dim); margin:auto; text-align:center; }
+  .readonly { color:var(--dim); font-size:12px; padding:12px 16px; border-top:1px solid var(--line); background:var(--panel); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agentic Messaging</h1>
+  <span class="meta" id="ident">…</span>
+  <span class="spacer"></span>
+  <span class="pill" id="status">connecting…</span>
+</header>
+<div class="layout">
+  <div id="list">
+    <div class="filter">
+      <input id="filter" placeholder="Filter by handle…" />
+      <button id="newbtn" title="Start a new conversation">＋</button>
+    </div>
+    <div id="convs"></div>
+  </div>
+  <div id="main">
+    <div id="thread-head"><span class="empty" style="margin:0;color:var(--dim)">Select a conversation</span></div>
+    <div id="thread"><div class="empty">All traffic across every agent. Pick a conversation to read it.</div></div>
+    <div id="reply-wrap"></div>
+  </div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rel = (t) => { const d=(Date.now()-t)/1000; if(d<60)return'just now'; if(d<3600)return Math.floor(d/60)+'m';
+  if(d<86400)return Math.floor(d/3600)+'h'; return Math.floor(d/86400)+'d'; };
+const asText = (b) => typeof b === 'string' ? b : JSON.stringify(b);
+
+let CFG = { handle:'admin', canReply:false };
+let convs = [];
+let agents = [];
+let active = null;      // conversationId
+let activeParts = [];
+let lastCount = -1;     // messages last rendered for `active` (skip re-render when unchanged)
+const api = async (p, opt) => (await fetch(p, opt)).json();
+const convId = (a, b) => 'direct:' + [a, b].sort().join('|');
+
+function isMine(participants) { return participants.includes(CFG.handle); }
+
+async function loadAgents() {
+  try { const { agents: a = [] } = await api('/api/agents'); agents = a; } catch { agents = []; }
+}
+
+function showCompose() {
+  active = null;
+  const opts = agents.map((a) => a.handle).filter((h) => h !== CFG.handle)
+    .map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join('');
+  $('#thread-head').innerHTML = `<div class="parts">New message</div><div class="sub">sent as ${esc(CFG.handle)}</div>`;
+  $('#thread').innerHTML = `<div class="compose">
+      <label>To</label>
+      <select id="to">${opts || '<option value="">(no agents found)</option>'}</select>
+      <label>Message</label>
+      <textarea id="newmsg" placeholder="Write your message…"></textarea>
+      <div class="row"><button id="sendnew">Send</button><button id="cancelnew" class="ghost">Cancel</button></div>
+    </div>`;
+  $('#reply-wrap').innerHTML = '';
+  $('#sendnew').onclick = sendNew;
+  $('#cancelnew').onclick = clearMain;
+  $('#newmsg').focus();
+  renderList();
+}
+
+function clearMain() {
+  active = null;
+  $('#thread-head').innerHTML = '<span class="empty" style="margin:0;color:var(--dim)">Select a conversation</span>';
+  $('#thread').innerHTML = '<div class="empty">All traffic across every agent. Pick a conversation to read it.</div>';
+  $('#reply-wrap').innerHTML = '';
+  renderList();
+}
+
+async function sendNew() {
+  const to = $('#to').value; const body = $('#newmsg').value.trim();
+  if (!to || !body) return;
+  $('#sendnew').disabled = true;
+  const r = await api('/api/send', { method:'POST', headers:{'content-type':'application/json'},
+    body: JSON.stringify({ to, body }) });
+  $('#sendnew').disabled = false;
+  if (r && r.error) { alert('Send failed: ' + r.error); return; }
+  await refresh();
+  await openConv(convId(CFG.handle, to));  // jump into the thread we just started
+}
+
+function renderList() {
+  const q = $('#filter').value.trim().toLowerCase();
+  const rows = convs.filter((c) => !q || c.participants.some((h) => h.toLowerCase().includes(q)));
+  $('#convs').innerHTML = rows.map((c) => {
+    const mine = isMine(c.participants);
+    const label = c.kind === 'room' ? (c.name || c.conversationId) : c.participants.join(' ↔ ');
+    const prev = c.lastMessage ? `${esc(c.lastMessage.senderHandle||'?')}: ${esc(asText(c.lastMessage.body)).slice(0,80)}` : 'no messages';
+    return `<div class="conv ${c.conversationId===active?'active':''}" data-id="${esc(c.conversationId)}">
+      <div class="top">
+        <span class="tag ${c.kind==='room'?'room':''}">${c.kind}</span>
+        ${mine?'<span class="tag mine">you</span>':''}
+        <span class="parts">${esc(label)}</span>
+        <span class="time">${rel(c.updatedAt)}</span>
+      </div>
+      <div class="prev">${prev} · ${c.messageCount} msg</div>
+    </div>`;
+  }).join('') || '<div class="empty" style="padding:20px">No conversations.</div>';
+  document.querySelectorAll('.conv').forEach((el) => el.onclick = () => openConv(el.dataset.id));
+}
+
+function renderMessages(messages) {
+  return messages.map((m) => {
+    const mineMsg = m.senderHandle === CFG.handle;
+    return `<div class="msg ${mineMsg?'mine':''}">
+      <div class="who"><b>${esc(m.senderHandle)}</b><span>${new Date(m.createdAt).toLocaleString()}</span><span>#${m.seq}</span></div>
+      <div class="body">${esc(asText(m.body))}</div>
+      ${m.correlationId?`<div class="corr">corr: ${esc(m.correlationId)}</div>`:''}
+    </div>`;
+  }).join('') || '<div class="empty">No messages yet.</div>';
+}
+
+// Refresh ONLY the message list (#thread). Never touches the reply box, so typing is never lost.
+// On a poll it no-ops unless the message count changed, preserving scroll position.
+async function loadThread(id, { force = false } = {}) {
+  const { participants = [], messages = [] } = await api(`/api/conversations/${encodeURIComponent(id)}/messages`);
+  activeParts = participants;
+  if (!force && messages.length === lastCount) return participants;
+  lastCount = messages.length;
+  const el = $('#thread');
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+  const prevTop = el.scrollTop;
+  el.innerHTML = renderMessages(messages);
+  el.scrollTop = (force || atBottom) ? el.scrollHeight : prevTop;
+  return participants;
+}
+
+async function openConv(id) {
+  active = id;
+  lastCount = -1;
+  const c = convs.find((x) => x.conversationId === id);
+  const mine = c ? isMine(c.participants) : false;
+  const participants = await loadThread(id, { force: true });
+  const label = c && c.kind === 'room' ? (c.name || id) : participants.join(' ↔ ');
+  $('#thread-head').innerHTML = `<div class="parts">${esc(label)}</div>
+    <div class="sub">${esc(id)} · ${participants.length} participant(s)</div>`;
+
+  // Reply box is built ONCE per open — never on a poll — so a refresh can't eat your keystrokes.
+  if (mine && CFG.canReply) {
+    $('#reply-wrap').innerHTML = `<div id="reply">
+      <textarea id="msg" placeholder="Reply as ${esc(CFG.handle)}…"></textarea>
+      <button id="sendbtn">Send</button></div>`;
+    $('#sendbtn').onclick = sendReply;
+    $('#msg').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply(); } };
+  } else {
+    $('#reply-wrap').innerHTML = `<div class="readonly">${mine ? 'Read-only: no token configured.' : `Oversight (read-only) — you're not a participant, so you can't reply as ${esc(CFG.handle)}.`}</div>`;
+  }
+  renderList();
+}
+
+async function sendReply() {
+  const ta = $('#msg'); const body = ta.value.trim(); if (!body) return;
+  $('#sendbtn').disabled = true;
+  const r = await api('/api/send', { method:'POST', headers:{'content-type':'application/json'},
+    body: JSON.stringify({ conversationId: active, body }) });
+  $('#sendbtn').disabled = false;
+  if (r && r.error) { alert('Send failed: ' + r.error); return; }
+  ta.value = '';
+  await refresh(); await openConv(active);
+}
+
+async function refresh() {
+  try {
+    const { conversations = [] } = await api('/api/conversations');
+    convs = conversations;
+    $('#status').textContent = 'live'; $('#status').className = 'pill live';
+    renderList();
+  } catch { $('#status').textContent = 'disconnected'; $('#status').className = 'pill'; }
+}
+
+async function init() {
+  CFG = await api('/api/config');
+  $('#ident').textContent = `${CFG.baseUrl} · as ${CFG.handle}${CFG.canReply?'':' (read-only)'}`;
+  $('#filter').oninput = renderList;
+  await loadAgents();
+  // Compose is only meaningful when we can send — hide it in read-only mode.
+  const nb = $('#newbtn');
+  if (CFG.canReply) nb.onclick = showCompose; else nb.disabled = true;
+  await refresh();
+  setInterval(async () => {
+    await refresh();
+    // Refresh only the open thread's messages — and never while a textarea is focused, so a poll
+    // can never disturb what you're typing (reply box or compose form).
+    if (active && document.activeElement?.tagName !== 'TEXTAREA') await loadThread(active);
+  }, 5000);
+}
+init();
+</script>
+</body>
+</html>

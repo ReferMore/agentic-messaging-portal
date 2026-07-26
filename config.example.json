@@ -1,0 +1,7 @@
+{
+  "baseUrl": "https://your-bus.example.com",
+  "adminKey": "your-admin-api-key",
+  "token": "amsg_your_token_here",
+  "handle": "admin",
+  "port": 8787
+}

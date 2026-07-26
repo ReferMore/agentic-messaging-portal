@@ -1,0 +1,12 @@
+{
+  "name": "agentic-messaging-portal",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Local admin dashboard for the agentic message bus — read all traffic, reply as your handle.",
+  "bin": { "portal": "portal.mjs" },
+  "scripts": {
+    "start": "node portal.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
